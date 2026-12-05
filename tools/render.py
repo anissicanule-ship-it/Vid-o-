@@ -233,7 +233,7 @@ def card_frame(c, t):
     out_k = clamp((lt - (dur - 0.14)) / 0.14)
     paste_center(im, num, cx, cy, scale=s * (1 + 0.8 * out_k), alpha=1 - out_k)
     # "PLATZ" over number
-    pl = text_layer("PLATZ", FB, 74, stroke=6)
+    pl = text_layer("NUMMER", FB, 70, stroke=6)
     paste_center(im, pl, cx, cy - 330 + 40 * (1 - ease_out_back(lt / 0.3)), scale=ease_out_back(lt / 0.25), alpha=1 - out_k)
     # label pill
     lab = text_layer(c["label"], FB, 44, stroke=0, shadow=False)
@@ -268,7 +268,7 @@ def build_groups():
         out.append((s, e, g))
     return out
 GROUPS = build_groups()
-NUMW = {"sechs!", "fünf!", "vier!", "drei!", "zwei!", "zwei", "beide", "Platz"}
+NUMW = {"sechs!", "fünf!", "vier!", "drei!", "zwei!", "zwei", "beide", "Nummer"}
 
 def caption_layer(t):
     for (s, e, g) in GROUPS:
@@ -276,7 +276,7 @@ def caption_layer(t):
     else: return None, None
     in_card = any(c["s"] <= t < c["e"] for c in CARDS)
     lt = t - s
-    size = 62
+    size = 42
     parts = []
     act = max([k for k, w in enumerate(g) if w["s"] <= t] or [0])
     for k, w in enumerate(g):
@@ -285,16 +285,16 @@ def caption_layer(t):
         isnum = w["w"] in NUMW
         col = (255, 225, 40, 255) if active else (255, 255, 255, 255)
         if isnum: col = (255, 70, 90, 255) if not active else (255, 225, 40, 255)
-        L = text_layer(txt, FB, size * (1.12 if active else 1.0), fill=col, stroke=7)
+        L = text_layer(txt, FB, size * (1.12 if active else 1.0), fill=col, stroke=5)
         parts.append(L)
-    gap = -30
+    gap = -24
     tw = sum(p.width for p in parts) + gap * (len(parts) - 1)
     th = max(p.height for p in parts)
     lay = Image.new("RGBA", (tw, th), (0, 0, 0, 0)); x = 0
     for p in parts:
         lay.alpha_composite(p, (x, (th - p.height) // 2)); x += p.width + gap
-    if lay.width > W - 40:
-        k = (W - 40) / lay.width; lay = lay.resize((int(lay.width * k), int(lay.height * k)), Image.BICUBIC)
+    if lay.width > 420:
+        k = 420 / lay.width; lay = lay.resize((int(lay.width * k), int(lay.height * k)), Image.BICUBIC)
     sc = 0.7 + 0.3 * ease_out_back(lt / 0.16, 2.2)
     return lay, (sc, in_card)
 
@@ -433,8 +433,9 @@ def render(fi):
     cap_l, info = caption_layer(t)
     if cap_l is not None:
         sc, in_card = info
-        cy = 1010 if not in_card else 1120
-        paste_center(im, cap_l, W / 2, cy, scale=sc)
+        # small captions, bottom-right (bottom-left kept free)
+        cy = 1170
+        paste_center(im, cap_l, W - 22 - cap_l.width * sc / 2, cy, scale=sc)
     return im
 
 if ONLY:
