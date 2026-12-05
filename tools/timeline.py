@@ -15,7 +15,7 @@ voice = np.zeros(N)
 placed = []
 prev_end = 0.0
 for i, (st, en, text, kind) in enumerate(SEGMENTS):
-    y, _ = librosa.load(f"{D}/tts/seg{i:02d}.wav", sr=SR)
+    y, _ = librosa.load(f"{D}/tts_fit/seg{i:02d}.wav", sr=SR)
     start = max(st, prev_end + 0.06)
     a = int(start * SR)
     voice[a:a + len(y)] += y[: N - a]
@@ -31,7 +31,7 @@ wm = WhisperModel("small", device="cpu", compute_type="int8")
 words = []
 for i, (start, end, text, kind) in enumerate(placed):
     toks = text.split()
-    y16, _ = librosa.load(f"{D}/tts/seg{i:02d}.wav", sr=16000)
+    y16, _ = librosa.load(f"{D}/tts_fit/seg{i:02d}.wav", sr=16000)
     segs, _ = wm.transcribe(y16, language="de", word_timestamps=True, initial_prompt=text)
     ww = [w for s in segs for w in s.words]
     if len(ww) == len(toks):
@@ -54,10 +54,10 @@ CARDS = [  # countdown cards replace the original black countdown screens
     {"n": 2, "s": 51.73, "e": 52.42, "label": "BULLE vs. LEOPARDEN"},
 ]
 # callouts on numbers / key words said in the narration
-CALL = {"Rudel": ("1 RUDEL", "ff4d4d"), "immer": ("ANGRIFF!", "ff8a00"),
+CALL = {"Rudel": ("WILDHUNDE!", "ff4d4d"), "immer": ("ANGRIFF!", "ff8a00"),
         "Leoparden": None, "riesige": ("RIESIG!", "ff4d4d"), "Wunden.": ("WUNDEN", "ff4d4d"),
-        "Büffelherde": ("1 HERDE", "ffb800"), "Fußball": ("⚽", "ffffff"),
-        "zwei": ("2 LEOPARDEN", "ffb800"), "beide": ("2 → 0", "28e070")}
+        "Büffelherde": ("ÜBERMACHT!", "ffb800"), "Fußball": ("FUSSBALL?!", "ffffff"),
+        "zwei": ("2 LEOPARDEN", "ffb800"), "beide": ("FLUCHT!", "28e070")}
 callouts = []
 used = set()
 for w in words:

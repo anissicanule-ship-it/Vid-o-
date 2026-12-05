@@ -108,25 +108,39 @@ def src_frame(idx):
         if ok: f = g
     _raw[0] = f
     if f is None: f = np.zeros((852, 480, 3), np.uint8)
-    f = remove_subs(f)
+    f = remove_subs(f, idx)
     _cache.clear(); _cache[idx] = f
     return f
 
-def remove_subs(f):
-    y0, y1 = 606, 690
-    band = f[y0:y1]
+SY0, SY1 = 606, 690
+def sub_mask(f):
+    band = f[SY0:SY1]
     mn = band.min(axis=2); mx = band.max(axis=2)
     white = ((mn > 200) & (mx.astype(int) - mn < 40)).astype(np.uint8)
     dark = cv2.dilate((mx < 70).astype(np.uint8), np.ones((7, 7)))
     near = cv2.dilate(white & dark, np.ones((3, 3)))
-    # grow from seed text pixels into connected white strokes
-    m = white.copy(); seed = near & white
-    lab_n, lab = cv2.connectedComponents(m)
+    seed = near & white
+    lab_n, lab = cv2.connectedComponents(white)
     keep = np.unique(lab[seed > 0]); keep = keep[keep > 0]
-    mask = np.isin(lab, keep).astype(np.uint8) * 255
-    if mask.sum() == 0: return f
-    mask = cv2.dilate(mask, np.ones((7, 7)), iterations=2)
-    full = np.zeros(f.shape[:2], np.uint8); full[y0:y1] = mask
+    return np.isin(lab, keep).astype(np.uint8)
+
+# pass 1: subtitle masks of every frame (words fade in/out over a few frames,
+# so each frame is cleaned with the union of its neighbours' masks)
+_mcap = cv2.VideoCapture(SRC); MASKS = []
+while True:
+    ok, g = _mcap.read()
+    if not ok: break
+    MASKS.append(sub_mask(g))
+MASKS = np.array(MASKS)
+_cur = [0]
+
+def remove_subs(f, idx=None):
+    if idx is None: idx = _cur[0]
+    a, b = max(0, idx - 4), min(len(MASKS), idx + 5)
+    m = MASKS[a:b].max(axis=0) * 255
+    if m.sum() == 0: return f
+    m = cv2.dilate(m, np.ones((7, 7)), iterations=2)
+    full = np.zeros(f.shape[:2], np.uint8); full[SY0:SY1] = m
     return cv2.inpaint(f, full, 6, cv2.INPAINT_TELEA)
 
 # ---------------- grading ----------------
@@ -428,7 +442,7 @@ if ONLY:
         fi = int(s * FPS)
         if s < 63.9:
             cap.set(cv2.CAP_PROP_POS_FRAMES, min(fi, SRC_N - 1)); _cache.clear()
-            ok, f = cap.read(); _cache[min(fi, SRC_N - 1)] = remove_subs(f)
+            ok, f = cap.read(); _cache[min(fi, SRC_N - 1)] = remove_subs(f, min(fi, SRC_N - 1))
         render(fi).convert("RGB").save(f"{D}/prev/p_{s:05.2f}.png")
     sys.exit()
 
