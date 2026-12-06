@@ -80,7 +80,7 @@ FR = []
 while True:
     ok, g = cap.read()
     if not ok: break
-    FR.append(cv2.cvtColor(g, cv2.COLOR_BGR2RGB))
+    FR.append(cv2.flip(cv2.cvtColor(g, cv2.COLOR_BGR2RGB), 1))  # mirror effect on the footage only
 SH, SW = FR[0].shape[:2]
 def src_at(ts, blend):
     x = clamp(ts * SFPS, 0, len(FR) - 1); i = int(x); fr = x - i
