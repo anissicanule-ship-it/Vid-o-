@@ -12,8 +12,8 @@ TOTAL = TL["total"]; NF = int(round(TOTAL * FPS))
 CARDS, SEGS = TL["cards"], TL["segs"]
 ONLY = [float(x) for x in sys.argv[1:]] if len(sys.argv) > 1 else None
 RANK = {5: "28e070", 4: "b04dff", 3: "ff8a00", 2: "00d2ff", 1: "ff3d5a"}
-HI = (56, 224, 255, 255)
-NUMC = (255, 95, 162, 255)
+HI = (170, 255, 60, 255)       # caption highlight: lime green
+NUMC = (255, 150, 40, 255)    # "Nummer X": orange
 K = W / 720                          # layout scale vs. the 720-wide designs
 FB = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 FX = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
