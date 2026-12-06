@@ -4,7 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-SRC = "/root/.claude/uploads/4dad0c5f-4db0-57d9-911f-a83c120d79e9/a3308443-lv_0_20261205230332.mp4"
+SRC = f"{D}/src_clean.mp4"  # denoised + sharpened source
 W, H, FPS = 720, 1280, 30
 TL = json.load(open(f"{D}/timeline.json"))
 TOTAL = TL["total"]
@@ -120,9 +120,31 @@ def sub_mask(f):
     dark = cv2.dilate((mx < 70).astype(np.uint8), np.ones((7, 7)))
     near = cv2.dilate(white & dark, np.ones((3, 3)))
     seed = near & white
-    lab_n, lab = cv2.connectedComponents(white)
+    lab_n, lab, st, cen = cv2.connectedComponentsWithStats(white)
     keep = np.unique(lab[seed > 0]); keep = keep[keep > 0]
-    return np.isin(lab, keep).astype(np.uint8)
+    small = [k for k in keep if st[k, cv2.CC_STAT_HEIGHT] <= 26 and st[k, cv2.CC_STAT_WIDTH] <= 40
+             and st[k, cv2.CC_STAT_AREA] <= 400 and abs(cen[k][0] - 240) < 150]
+    if not small:
+        return np.zeros_like(white)
+    # captions are one centred word: drop letters far from the word's cluster
+    xs = np.array([cen[k][0] for k in small]); ys = np.array([cen[k][1] for k in small])
+    my = np.median(ys)
+    small = [k for k, y in zip(small, ys) if abs(y - my) < 12]
+    if not small:
+        return np.zeros_like(white)
+    xs = np.array([cen[k][0] for k in small])
+    if abs((xs.min() + xs.max()) / 2 - 240) > 40 and len(small) < 3:
+        return np.zeros_like(white)
+    m = np.isin(lab, small).astype(np.uint8)
+    # letters merged with something big (e.g. road marking): keep only the part at letter height
+    x0, x1 = int(xs.min()) - 30, int(xs.max()) + 30
+    y0, y1 = int(my) - 13, int(my) + 13
+    big = [k for k in keep if k not in small]
+    if big:
+        bm = np.isin(lab, big).astype(np.uint8)
+        clip = np.zeros_like(bm); clip[max(0, y0):y1, max(0, x0):x1] = 1
+        m |= bm & clip
+    return m
 
 # pass 1: subtitle masks of every frame (words fade in/out over a few frames,
 # so each frame is cleaned with the union of its neighbours' masks)
@@ -136,12 +158,37 @@ _cur = [0]
 
 def remove_subs(f, idx=None):
     if idx is None: idx = _cur[0]
+    cur = MASKS[idx]
     a, b = max(0, idx - 4), min(len(MASKS), idx + 5)
-    m = MASKS[a:b].max(axis=0) * 255
+    nb = MASKS[a:b]
+    # use neighbours only while a word is fading (current mask much weaker than neighbours)
+    if cur.sum() < 0.6 * nb.reshape(len(nb), -1).sum(1).max():
+        m = MASKS[max(0, idx - 2):min(len(MASKS), idx + 3)].max(axis=0)
+    else:
+        m = cur
     if m.sum() == 0: return f
-    m = cv2.dilate(m, np.ones((7, 7)), iterations=2)
-    full = np.zeros(f.shape[:2], np.uint8); full[SY0:SY1] = m
-    return cv2.inpaint(f, full, 6, cv2.INPAINT_TELEA)
+    # include the dark drop-shadow / outline around the letters
+    g = cv2.cvtColor(f[SY0:SY1], cv2.COLOR_BGR2GRAY).astype(np.int16)
+    bg = cv2.medianBlur(f[SY0:SY1], 31); bg = cv2.cvtColor(bg, cv2.COLOR_BGR2GRAY).astype(np.int16)
+    ring = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    shadow = ((g < bg - 18) & (ring > 0)).astype(np.uint8)
+    mm = (m | shadow) * 255
+    mm = cv2.dilate(mm, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
+    full = np.zeros(f.shape[:2], np.uint8); full[SY0:SY1] = mm
+    out = cv2.inpaint(f, full, 5, cv2.INPAINT_TELEA)
+    # re-texture the filled area with grain matching the surrounding detail level
+    band = f[SY0:SY1].astype(np.float32)
+    hp = band - cv2.GaussianBlur(band, (0, 0), 2)
+    near = cv2.dilate(mm, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
+    known = (mm == 0) & (near > 0)
+    sd = float(np.median(np.abs(hp[known]))) * 1.4 if known.any() else 0.0
+    rng = np.random.default_rng(idx)
+    noise = cv2.GaussianBlur(rng.standard_normal(band.shape[:2]).astype(np.float32), (0, 0), 0.8)
+    noise = noise / (noise.std() + 1e-6) * sd * 0.7
+    soft = cv2.GaussianBlur(mm.astype(np.float32) / 255, (0, 0), 2)[..., None]
+    ob = out[SY0:SY1].astype(np.float32) + noise[..., None] * soft
+    out[SY0:SY1] = np.clip(ob, 0, 255).astype(np.uint8)
+    return out
 
 # ---------------- grading ----------------
 VIG = None
@@ -226,7 +273,7 @@ def card_frame(c, t):
         pa = clamp((lt - 0.1 - k * 0.07) / 0.15)
         if pa > 0:
             pw = paw(46, (255, 255, 255, int(150 * pa)))
-            paste_center(im, pw, 150 + k * 105, H * 0.86 + (12 if k % 2 else -12), rot=-15 if k % 2 else 15)
+            paste_center(im, pw, 150 + k * 105, H * 0.93 + (12 if k % 2 else -12), rot=-15 if k % 2 else 15)
     # number
     s = 0.35 + 0.65 * elastic(lt / 0.5) if lt < 0.5 else 1 + 0.03 * (lt - 0.5)
     num = text_layer(str(c["n"]), FB, 360, stroke=10, sfill=(0, 0, 0, 255), grad=((255, 255, 255, 255), C))
@@ -434,7 +481,7 @@ def render(fi):
     if cap_l is not None:
         sc, in_card = info
         # small captions, bottom-right (bottom-left kept free)
-        cy = 1170
+        cy = 950 if not in_card else 1050
         paste_center(im, cap_l, W - 22 - cap_l.width * sc / 2, cy, scale=sc)
     return im
 
@@ -448,7 +495,7 @@ if ONLY:
     sys.exit()
 
 ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-                       "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", f"{D}/video_noaudio.mp4"],
+                       "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "12", "-pix_fmt", "yuv420p", f"{D}/video_noaudio.mp4"],
                       stdin=subprocess.PIPE)
 for fi in range(NF):
     ff.stdin.write(render(fi).convert("RGB").tobytes())
