@@ -1,4 +1,4 @@
-"""Video 5: hook (mirrored) + three countdown clips cut to the woman's narration.
+"""Video 5: hook (whole, unmirrored) + three mirrored countdown clips cut to the woman's narration, with "Nummer" cards.
 The woman is matted (RVM) and sits bottom-left; captions sit on the right. Her audio is used as-is."""
 import sys, json, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -11,19 +11,29 @@ W, H, FPS = 1080, 1920, 30
 TOTAL = 73.20
 
 # (src, src_start, src_end, out_start, out_end)
+# src -1 = "Nummer" card: frozen, blurred first frame of the next clip
 SEGS = [
-    (0, 2.00, 6.10, 0.00, 3.80),     # hook, mirrored
-    (1, 0.00, 21.65, 3.80, 25.40),   # Nummer 3: cobra
-    (1, 22.40, 45.77, 25.40, 51.00), # Nummer 2: cow vs goat
-    (1, 46.50, 59.27, 51.00, 63.45), # Nummer 1: macaque at the table
+    (0, 0.00, 6.10, 0.00, 3.80),     # hook, whole clip, not mirrored
+    (-1, 0.00, 0, 3.80, 4.45),       # Nummer 3
+    (1, 0.00, 21.65, 4.45, 25.40),   # cobra
+    (-1, 22.40, 0, 25.40, 26.25),    # Nummer 2
+    (1, 22.40, 45.77, 26.25, 51.00), # cow vs goat
+    (-1, 46.50, 0, 51.00, 51.62),    # Nummer 1
+    (1, 46.50, 59.27, 51.62, 63.45), # macaque at the table
     (1, 59.27, 69.10, 63.45, TOTAL), # macaque walks to the visitors
 ]
+CARDS = [(3.80, 4.45, "3"), (25.40, 26.25, "2"), (51.00, 51.62, "1")]
 
 # ---------- base video: timeline + matted woman ----------
 fc = []
 for i, (s, a, b, oa, ob) in enumerate(SEGS):
+    if s == -1:
+        fc.append(f"[1:v]trim=start={a}:duration=0.04,setpts=PTS-STARTPTS,fps={FPS},tpad=stop_mode=clone:stop_duration=2,"
+                  f"scale={W}:{H}:flags=lanczos,setsar=1,hflip,boxblur=24:2,eq=brightness=-0.12:saturation=0.8,"
+                  f"trim=duration={ob - oa:.4f},setpts=PTS-STARTPTS[s{i}]")
+        continue
     k = (b - a) / (ob - oa)
-    flip = ",hflip" if s == 0 else ""
+    flip = ",hflip" if s == 1 else ""
     fc.append(f"[{s}:v]trim={a}:{b},setpts=(PTS-STARTPTS)/{k:.5f},fps={FPS},"
               f"hqdn3d=1.5:1.5:3:3,scale={W}:{H}:flags=lanczos,setsar=1{flip},"
               f"trim=duration={ob - oa:.4f},setpts=PTS-STARTPTS[s{i}]")
@@ -105,6 +115,18 @@ def caption(t):
     _cache.clear(); _cache[key] = im
     return im
 
+FN = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 92)
+def card(t):
+    for a, b, n in CARDS:
+        if a <= t < b: break
+    else: return None
+    p = min(1, (t - a) / 0.15); sc = 1.3 - 0.3 * (1 - (1 - p) ** 3)   # quick punch-in of the number
+    im = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(im)
+    fn = ImageFont.truetype(FB, int(440 * sc))
+    d.text((W / 2, 560), "NUMMER", font=FN, fill=WHITE, anchor="mm", stroke_width=7, stroke_fill=(0, 0, 0))
+    d.text((W / 2, 860), n, font=fn, fill=HI, anchor="mm", stroke_width=14, stroke_fill=(0, 0, 0))
+    return im
+
 wr = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                        "-i", "-", "-i", WOMAN, "-filter_complex", "[1:a]aresample=48000[a]", "-map", "0:v", "-map", "[a]",
                        "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-maxrate", "14M", "-bufsize", "28M",
@@ -115,7 +137,7 @@ while True:
     b = rd.stdout.read(N)
     if len(b) < N: break
     fr = Image.frombuffer("RGB", (W, H), b)
-    c = caption(n / FPS)
+    c = card(n / FPS) or caption(n / FPS)
     if c is not None: fr = fr.convert("RGBA"); fr.alpha_composite(c); fr = fr.convert("RGB")
     wr.stdin.write(fr.tobytes()); n += 1
 wr.stdin.close(); wr.wait(); print("frames", n)
