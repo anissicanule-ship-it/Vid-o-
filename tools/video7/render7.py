@@ -96,6 +96,7 @@ WHITE, HI = (255, 255, 255), (255, 206, 46)  # warm yellow, same look as video 5
 RIGHT, CY = W - 40, 1430
 _cache = {}
 def caption(t):
+    if t < SEGS[0][4]: return None  # no captions over the hook
     for s, e, g in G:
         if s <= t < e: break
     else: return None
