@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 U = "/root/.claude/uploads/4dad0c5f-4db0-57d9-911f-a83c120d79e9"
 WD = sys.argv[1]
 IN = [f"{WD}/main_clean.mp4"]
-WOMAN = f"{WD}/woman.mkv"
+WOMAN = f"{WD}/woman_ds.mkv"  # despilled copy from keyfix.py
 HOOK = None
 PRE = {}
 # clips that sit in a box over a blurred copy of themselves: crop the box to 9:16 (keyed by source start)
@@ -64,7 +64,7 @@ fc.append("".join(f"[s{i}]" for i in range(len(SEGS))) + f"concat=n={len(SEGS)}:
 WH = 830; WW = round(480 * WH / 852)
 fc.append(f"[{len(SEGS)}:v][{len(SEGS) + 1}:v]alphamerge,scale={WW}:{WH}:flags=lanczos[wo]")
 fc.append(f"[bg][wo]overlay=x=-10:y={H - WH}:shortest=0:eof_action=pass,unsharp=5:5:0.8,trim=duration={TOTAL},format=rgb24[v]")
-rd = subprocess.Popen(["ffmpeg", "-v", "error", *ins, "-i", WOMAN, "-i", f"{WD}/alpha2.mkv",
+rd = subprocess.Popen(["ffmpeg", "-v", "error", *ins, "-i", WOMAN, "-i", f"{WD}/alpha3.mkv",
                        "-filter_complex", ";".join(fc), "-map", "[v]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                       stdout=subprocess.PIPE)
 
