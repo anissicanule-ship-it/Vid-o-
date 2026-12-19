@@ -7,11 +7,11 @@ from PIL import Image, ImageDraw, ImageFont
 U = "/root/.claude/uploads/4dad0c5f-4db0-57d9-911f-a83c120d79e9"
 WD = sys.argv[1]
 HOOK = f"{U}/7a4340e7-2_5276117016736999572.mp4"
-IN = [f"{WD}/main_clean.mp4", HOOK]
+IN = [f"{WD}/main_clean.mp4", HOOK, f"{WD}/deer_clean.mp4"]  # deer clip cleaned by desub_tight.py
 WOMAN = f"{WD}/woman.mkv"
 ALPHA = f"{WD}/alpha.mkv"
 # deer clip sits between blurred bands: crop to the picture
-BOX = {25.35: "crop=534:950:93:160"}
+BOX = {(2, 0.00): "crop=534:950:93:160"}
 GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
 OUT = sys.argv[2]
 W, H, FPS = 1080, 1920, 30
@@ -25,8 +25,8 @@ SEGS = [
     (0, 0.00, 12.45, 4.10, 21.28, None),  # fish escapes the net
     (0, 13.15, 0, 21.28, 22.00, "5"),
     (0, 13.15, 24.58, 22.00, 36.04, None),  # cat fights the water jet
-    (0, 25.35, 0, 36.04, 36.70, "4"),
-    (0, 25.35, 31.90, 36.70, 48.04, None),  # deer pulls the sleeve
+    (2, 0.00, 0, 36.04, 36.70, "4"),
+    (2, 0.00, 6.55, 36.70, 48.04, None),  # deer pulls the sleeve
     (0, 32.75, 0, 48.04, 48.80, "3"),
     (0, 32.75, 43.75, 48.80, 67.40, None),  # chickens and the cabbages
     (0, 44.50, 0, 67.40, 68.00, "2"),
@@ -41,7 +41,7 @@ CARDS = [(oa, ob, c) for (_, _, _, oa, ob, c) in SEGS if c]
 fc, ins = [], []
 for i, (s, a, b, oa, ob, c) in enumerate(SEGS):
     ins += ["-ss", f"{a:.3f}", "-t", f"{(0.2 if c else b - a + 0.2):.3f}", "-i", IN[s]]
-    pre = BOX[a] + "," if a in BOX else ""
+    pre = BOX[(s, a)] + "," if (s, a) in BOX else ""
     if c:
         fc.append(f"[{i}:v]trim=duration=0.04,setpts=PTS-STARTPTS,{pre}fps={FPS},tpad=stop_mode=clone:stop_duration=2,"
                   f"scale={W}:{H}:flags=lanczos,setsar=1,hflip,boxblur=24:2,eq=brightness=-0.12:saturation=0.8,"
