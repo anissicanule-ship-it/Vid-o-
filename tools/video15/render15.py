@@ -1,4 +1,4 @@
-"""Video 15: one compilation (no burned-in captions), its beaver shot as a teaser hook with an impact sound,
+"""Video 15: one compilation (no burned-in captions), a lizard-in-the-pool hook with an impact sound,
 five mirrored clips cut to the woman's narration (two parts joined) with "Nummer" cards.
 Woman matted bottom-left, captions on the right."""
 import sys, json, subprocess, numpy as np
@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 U = "/root/.claude/uploads/4dad0c5f-4db0-57d9-911f-a83c120d79e9"
 WD = sys.argv[1]
 MAIN = f"{U}/25784902-1000095892.mp4"
-HOOK = MAIN
-IN = [MAIN]
+HOOK = f"{U}/634ead37-lv_0_20261219234059.mp4"  # woman escapes a monitor lizard in an empty pool
+IN = [MAIN, HOOK]
 WOMAN = f"{WD}/woman.mkv"
 ALPHA = f"{WD}/alpha.mkv"
 # elephant clip is letterboxed: crop the picture to 9:16
@@ -17,11 +17,11 @@ GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
 OUT = sys.argv[2]
 W, H, FPS = 1080, 1920, 30
 TOTAL = 80.55
-H0, H1 = 59.50, 62.60  # teaser: beaver stops the traffic
+H0, H1 = 0.00, 3.60
 
 # (input, src_start, src_end, out_start, out_end, card)
 SEGS = [
-    (0, H0, H1, 0.00, 3.10, None),          # hook
+    (1, H0, H1, 0.00, 3.10, None),          # hook
     (0, 0.00, 0, 3.10, 3.80, "5"),
     (0, 0.00, 13.10, 3.80, 17.58, None),    # dog rescued from the cold
     (0, 14.30, 0, 17.58, 18.25, "4"),
@@ -134,7 +134,7 @@ def card(t):
 
 wr = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                        "-i", "-", "-i", WOMAN, "-i", HOOK, "-filter_complex",
-                       f"[2:a]atrim={H0}:{H1},asetpts=PTS-STARTPTS,volume=0.12,aresample=48000[h];"
+                       f"[2:a]atrim={H0}:{H1},asetpts=PTS-STARTPTS,atempo={(H1 - H0) / SEGS[0][4]:.4f},volume=0.12,aresample=48000[h];"
                        "aevalsrc='(0.9*sin(2*PI*(42+90*exp(-9*t))*t)*exp(-2.6*t)+0.45*(random(0)*2-1)*exp(-14*t))*0.55'"
                        ":s=48000:d=1.6,lowpass=f=900,aformat=channel_layouts=stereo[b];"
                        "[1:a]aresample=48000[v];[v][h][b]amix=inputs=3:duration=first:normalize=0[a]", "-map", "0:v", "-map", "[a]",
