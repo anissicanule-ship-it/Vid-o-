@@ -9,7 +9,7 @@ WD = sys.argv[1]
 HOOK = f"{U}/7a4340e7-2_5276117016736999572.mp4"
 IN = [f"{WD}/main_clean.mp4", HOOK]
 WOMAN = f"{WD}/woman.mkv"
-ALPHA = f"{WD}/alpha2.mkv"
+ALPHA = f"{WD}/alpha.mkv"
 # deer clip sits between blurred bands: crop to the picture
 BOX = {25.35: "crop=534:950:93:160"}
 GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
@@ -62,7 +62,6 @@ rd = subprocess.Popen(["ffmpeg", "-v", "error", *ins, "-i", WOMAN, "-i", ALPHA,
 
 # ---------- captions ----------
 FIX = {"Fall": "Pfahl", "erschreckt": "erschrocken"}
-       "Hundstück": "Hund ein Stück", "stiebezen": "stibitzten", "Tiefenwerte": "Tier", "Musik,": ""}
 words = []
 for s in json.load(open(f"{WD}/w.json")):
     for a, b, w in s["words"]:
