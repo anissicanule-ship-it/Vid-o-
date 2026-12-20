@@ -73,7 +73,9 @@ words = words2
 for k in range(len(words) - 1):  # context-dependent mishearings
     w, c = words[k][2], words[k + 1][2]
     if w == "schließt" and c == "sich": words[k][2] = "schließlich"; words[k + 1][2] = ""
-    if w in ("Vogel,", "eine,", "wurde,", "sie,", "die.", "Katze.", "einge,") and c[0].islower() or w == "die." and c == "Ohren": words[k][2] = w.rstrip(",.")
+    if w in ("Vogel,", "eine,", "wurde,", "sie,", "die.", "Katze.", "stand,") and c[0].islower() or (w, c) in (("die.", "Ohren"), ("eine,", "Gans")): words[k][2] = w.rstrip(",.")
+    if w.startswith("Nummer"): words[k][2] = "Nummer"; words[k + 1][2] = c.rstrip(",.") + "."
+    if w == "Farm-Spec-Lane": words[k][2] = "Farm"
 words = [w for w in words if w[2]]
 
 groups, cur = [], []
