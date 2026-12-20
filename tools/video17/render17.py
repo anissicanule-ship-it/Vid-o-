@@ -9,7 +9,7 @@ MAIN = f"{U}/8e6d2f66-1000095946.mp4"
 HOOK = f"{U}/51a32ff9-lv_0_20261220190042.mp4"
 IN = [MAIN, HOOK]
 WOMAN = f"{WD}/woman_ds.mkv"  # green spill removed by video13/keyfix.py
-ALPHA = f"{WD}/alpha4.mkv"  # fixalpha + keyfix + nochair.py
+ALPHA = f"{WD}/alphak.mkv"  # green key only (keyfix.py over a white matte), nothing else removed
 BOX = {(1, 0.00): "crop=670:1190:25:90"}  # hook: drop the black strip and marks at the top
 GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
 OUT = sys.argv[2]
