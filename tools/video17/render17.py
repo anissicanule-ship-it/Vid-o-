@@ -1,4 +1,4 @@
-"""Video 17: diver-and-eel hook with an impact sound, four mirrored clips from one compilation cut to the
+"""Video 17: calf-ride hook with an impact sound, four mirrored clips from one compilation cut to the
 woman's narration (two parts joined) with "Nummer" cards. Woman matted bottom-left, captions on the right."""
 import sys, json, math, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -6,16 +6,16 @@ from PIL import Image, ImageDraw, ImageFont
 U = "/root/.claude/uploads/4dad0c5f-4db0-57d9-911f-a83c120d79e9"
 WD = sys.argv[1]
 MAIN = f"{U}/8e6d2f66-1000095946.mp4"
-HOOK = f"{U}/51a32ff9-lv_0_20261220190042.mp4"
+HOOK = f"{U}/ec3b5df8-lv_0_20261220212237.mp4"  # calf stands up and throws the woman off
 IN = [MAIN, HOOK]
 WOMAN = f"{WD}/woman_ds.mkv"  # green spill removed by video13/keyfix.py
 ALPHA = f"{WD}/alphak.mkv"  # green key only (keyfix.py over a white matte), nothing else removed
-BOX = {(1, 0.00): "crop=670:1190:25:90"}  # hook: drop the black strip and marks at the top
+BOX = {}
 GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
 OUT = sys.argv[2]
 W, H, FPS = 1080, 1920, 30
 TOTAL = 74.45
-H0, H1 = 0.00, 4.20
+H0, H1 = 2.40, 6.60
 
 # (input, src_start, src_end, out_start, out_end, card)
 SEGS = [
