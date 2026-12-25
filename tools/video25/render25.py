@@ -83,13 +83,13 @@ for w in words:  # Whisper splits "Orang -Utans"
     words2.append(w)
 words = words2
 for k in range(len(words) - 1):  # context-dependent mishearings
+    w, c = words[k][2], words[k + 1][2]
     if (w, c) == ("Diese", "sprang"): words[k + 1][2] = "sprangen"
     if (w, c) == ("Einer", "spieltes"): words[k][2] = "Ihr"; words[k + 1][2] = "verspieltes"
     if (w, c) == ("an", "fuhr,"): words[k][2] = "anfuhr,"; words[k + 1][2] = ""
     if (w, c) == ("nahm", "die"): words[k][2] = "nahmen"
     if (w, c) == ("griff", "aber"): words[k][2] = "ergriff"
     if (w, c) == ("riesiger", "Python"): words[k][2] = "riesiger"
-    w, c = words[k][2], words[k + 1][2]
     if w == "schließt" and c == "sich": words[k][2] = "schließlich"; words[k + 1][2] = ""
     if w in ("Vogel,", "eine,", "wurde,", "sie,", "die.", "Katze.", "stand,") and c[0].islower() or (w, c) in (("die.", "Ohren"), ("eine,", "Gans")): words[k][2] = w.rstrip(",.")
     if w.startswith("Nummer"): words[k][2] = "Nummer"; words[k + 1][2] = {"fünf": "5", "vier": "4", "drei": "3", "zwei": "2", "eins": "1"}.get(c.rstrip(",."), c.rstrip(",.")) + "."
