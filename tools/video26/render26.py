@@ -85,6 +85,7 @@ for w in words:  # Whisper splits "Orang -Utans"
 words = words2
 for k in range(len(words) - 1):  # context-dependent mishearings
     w, c = words[k][2], words[k + 1][2]
+    if w.startswith("Crocodile-"): words[k][2] = w.replace("Crocodile-B", "Krokodilb")
     if (w, c) == ("Er", "erschien"): words[k][2] = "Er"; words[k + 1][2] = "schien"
     if (w, c) == ("folgte", "ihn"): words[k + 1][2] = "ihm"
     if (w, c) == ("das", "ist"): words[k][2] = "dass"; words[k + 1][2] = "es"
