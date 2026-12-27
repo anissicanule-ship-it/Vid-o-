@@ -16,7 +16,9 @@ SECT = [("intro", 0.00, 4.15, None, None),
         ("lion", 32.40, 45.45, 27.77, 41.10),
         ("lemur", 7.00, 18.30, 1.70, 13.83),
         ("gorilla2", 61.50, 64.22, 57.07, 60.02)]
-FILL = 20.0  # avatar footage reused where the avatar video has no matching speech
+FILL = 20.0
+# spoken "Number N" in the voice track, placed before the clip that now has that number
+NUM = {5: (5.90, 6.70), 4: (18.25, 19.00), 3: (31.10, 32.10), 2: (45.55, 46.25), 1: (60.60, 61.40)}  # avatar footage reused where the avatar video has no matching speech
 
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", AV[0], "-i", AV[1], "-i", AV[2], "-filter_complex",
                 "[0:v]trim=0:4.22,setpts=PTS-STARTPTS,scale=720:1280,setsar=1,fps=25[a];"
@@ -33,7 +35,7 @@ def piece(vs, d, silent=False):
     apieces.append((a, d)); t += d
 for k, (name, vs, ve, cs, ce) in enumerate(SECT):
     if k:  # card gap
-        plan.append(("card", t, t + GAP, 6 - k)); piece(SECT[k - 1][2], GAP, silent=True)
+        a, b = NUM[6 - k]; plan.append(("card", t, t + (b - a), 6 - k)); piece(a, b - a)
     s0 = t; piece(vs, ve - vs)
     if k == 0: piece(ve, 0.35, silent=True)
     plan.append((name, s0, t, cs, ce))
