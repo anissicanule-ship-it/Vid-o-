@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 U = "/root/.claude/uploads/4dad0c5f-4db0-57d9-911f-a83c120d79e9"
 WD = sys.argv[1]
-HOOK = f"{U}/e3a4fc61-VN20261228_143720.mp4"
+HOOK = f"{U}/2397c44c-VID_20261228_151424_781.mp4"  # crocodile leaps at the zip-liner
 IN = [f"{U}/d49daba8-1000096599.mp4", HOOK]
 WOMAN = f"{WD}/woman.mkv"
 ALPHA = f"{WD}/alpha.mkv"
@@ -16,7 +16,7 @@ GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
 OUT = sys.argv[2]
 W, H, FPS = 1080, 1920, 30
 TOTAL = 62.22
-H0, H1 = 0.00, 5.10
+H0, H1 = 1.60, 6.35
 
 # (input, src_start, src_end, out_start, out_end, card)
 SEGS = [
