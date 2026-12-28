@@ -58,7 +58,8 @@ for i, (s, a, b, oa, ob, c) in enumerate(SEGS):
 fc.append("".join(f"[s{i}]" for i in range(len(SEGS))) + f"concat=n={len(SEGS)}:v=1:a=0[bg]")
 WH = 830; WW = round(480 * WH / 852)
 fc.append(f"[{len(SEGS)}:v][{len(SEGS) + 1}:v]alphamerge,scale={WW}:{WH}:flags=lanczos[wo]")
-fc.append(f"[bg][wo]overlay=x=-10:y={H - WH}:shortest=0:eof_action=pass:enable='" + "*".join(f"not(between(t,{a:.2f},{b:.2f}))" for a, b, _ in CARDS) + f"',unsharp=5:5:0.8,trim=duration={TOTAL},format=rgb24[v]")
+fc.append(f"[bg][wo]overlay=x=-10:y={H - WH}:shortest=0:eof_action=pass,"
+           f"unsharp=5:5:0.8,trim=duration={TOTAL},format=rgb24[v]")
 rd = subprocess.Popen(["ffmpeg", "-v", "error", *ins, "-i", WOMAN, "-i", ALPHA,
                        "-filter_complex", ";".join(fc), "-map", "[v]", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                       stdout=subprocess.PIPE)
