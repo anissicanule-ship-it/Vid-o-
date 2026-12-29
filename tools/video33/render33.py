@@ -25,7 +25,7 @@ SEGS = [
     (0, 0.00, 21.15, 9.20, 28.80, None),      # dog, bear and monkey raised together
     (0, 22.40, 0, 28.80, 29.60, "2"),
     (0, 22.40, 39.95, 29.60, 44.10, None),    # lioness pulls her cub out of the pool
-    (0, 41.15, 0, 44.10, 44.85, "5"),
+    (0, 41.15, 0, 44.10, 44.85, "1"),
     (0, 41.15, 58.85, 44.85, TOTAL, None),    # sheep cross a cattle grid on their knees
 ]
 CARDS = [(oa, ob, c) for (_, _, _, oa, ob, c) in SEGS if c]
@@ -159,7 +159,7 @@ wr = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fm
                        f"[2:a]atrim={H0}:{H1},asetpts=PTS-STARTPTS,atempo={(H1 - H0) / SEGS[0][4]:.4f},volume=0.12,aresample=48000[h];"
                        "aevalsrc='(0.9*sin(2*PI*(42+90*exp(-9*t))*t)*exp(-2.6*t)+0.45*(random(0)*2-1)*exp(-14*t))*0.55'"
                        ":s=48000:d=1.6,lowpass=f=900,aformat=channel_layouts=stereo[b];"
-                       "[1:a]aresample=48000[v];[v][h][b]amix=inputs=3:duration=first:normalize=0[a]", "-map", "0:v", "-map", "[a]",
+                       "[1:a]volume=0:enable='between(t,44.30,44.72)',aresample=48000[v];[v][h][b]amix=inputs=3:duration=first:normalize=0[a]", "-map", "0:v", "-map", "[a]",
                        "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-maxrate", "14M", "-bufsize", "28M",
                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-t", str(TOTAL), "-movflags", "+faststart", OUT],
                       stdin=subprocess.PIPE)
