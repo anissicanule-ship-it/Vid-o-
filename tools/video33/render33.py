@@ -1,6 +1,6 @@
 """Video 33 (English): river-crocodile hook (full 10 s, own sound lowered, impact sound), three mirrored clips.
-The avatar's sections were re-cut into a countdown (Number 5 sheep, 3 dog-bear-monkey, 2 lion cub) with short
-holds after each number; the full hook brings the video past one minute. Avatar background removed,
+The avatar is kept in the order he speaks (Number 3, 2, 5); a pause after his intro lets the hook run
+longer so the video passes one minute. Avatar background removed,
 bottom-left. Captions on the right. Metadata is stripped afterwards."""
 import sys, json, math, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -15,18 +15,18 @@ BOX = {}
 GRADE = "eq=saturation=1.2:contrast=1.06:brightness=0.01"
 OUT = sys.argv[2]
 W, H, FPS = 1080, 1920, 30
-TOTAL = 61.45
+TOTAL = 61.00
 H0, H1 = 0.00, 10.20
 
 # (input, src_start, src_end, out_start, out_end, card)
 SEGS = [
-    (1, H0, H1, 0.00, 10.00, None),           # hook
-    (0, 41.15, 0, 10.00, 11.00, "5"),
-    (0, 41.15, 58.85, 11.00, 26.80, None),    # sheep cross a cattle grid on their knees
-    (0, 0.00, 0, 26.80, 27.85, "3"),
-    (0, 0.00, 21.15, 27.85, 47.15, None),     # dog, bear and monkey raised together
-    (0, 22.40, 0, 47.15, 48.30, "2"),
-    (0, 22.40, 39.95, 48.30, TOTAL, None),    # lioness pulls her cub out of the pool
+    (1, H0, H1, 0.00, 8.40, None),            # hook
+    (0, 0.00, 0, 8.40, 9.20, "3"),
+    (0, 0.00, 21.15, 9.20, 28.80, None),      # dog, bear and monkey raised together
+    (0, 22.40, 0, 28.80, 29.60, "2"),
+    (0, 22.40, 39.95, 29.60, 44.10, None),    # lioness pulls her cub out of the pool
+    (0, 41.15, 0, 44.10, 44.85, "5"),
+    (0, 41.15, 58.85, 44.85, TOTAL, None),    # sheep cross a cattle grid on their knees
 ]
 CARDS = [(oa, ob, c) for (_, _, _, oa, ob, c) in SEGS if c]
 def arrow(t): return None
