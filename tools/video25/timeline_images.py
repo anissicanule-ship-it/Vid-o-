@@ -1,6 +1,6 @@
 """Six 16:9 images of the video-25 edit shown as an editing timeline: preview of the frame under the playhead,
 and tracks for captions, Nummer cards, clips (with thumbnails), the narrator, her voice, hook sound and boom.
-Everything is drawn from the real edit (render25.py SEGS, w.json, video25.mp4). Generic look, no product branding.
+Everything is drawn from the real edit (render25.py SEGS, w.json, video25.mp4). Generic look, no product branding, German labels.
 Usage: timeline_images.py workdir outdir"""
 import sys, json, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -22,7 +22,7 @@ a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", NAR, "-ac", "1"
 # timeline geometry
 TX0, TX1, TY0 = 190, W - 30, 610
 px = lambda t: TX0 + (TX1 - TX0) * t / TOTAL
-ROWS = [("T1  Sous-titres", 34), ("V3  Cartes", 40), ("V2  Avatar", 56), ("V1  Extraits", 78), ("A1  Voix", 52), ("A2  Son hook", 30), ("A3  Boom", 30)]
+ROWS = [("T1  Untertitel", 34), ("V3  Karten", 40), ("V2  Sprecherin", 56), ("V1  Clips", 78), ("A1  Stimme", 52), ("A2  Hook-Ton", 30), ("A3  Boom", 30)]
 words = [w for s in json.load(open(f"{WD}/w.json")) for w in s["words"]]
 groups = [words[i:i + 3] for i in range(0, len(words), 3)]
 thumbs = {}
@@ -33,12 +33,12 @@ def clip_thumb(oa, ob):
 nar_thumb = [frame(NAR, t, 32, 56) for t in np.arange(1, TOTAL, 10)]
 def draw(t, n):
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im)
-    d.rectangle((0, 0, W, 44), fill=PANEL); d.text((20, 12), "Projet : video25_allemand   |   1080 x 1920   30 i/s", font=f16, fill=(210, 212, 218))
-    d.text((W - 300, 12), "Montage", font=f16, fill=(150, 154, 162))
+    d.rectangle((0, 0, W, 44), fill=PANEL); d.text((20, 12), "Projekt: video25_deutsch   |   1080 x 1920   30 B/s", font=f16, fill=(210, 212, 218))
+    d.text((W - 300, 12), "Schnitt", font=f16, fill=(150, 154, 162))
     # media bin
-    d.rectangle((12, 58, 560, 590), fill=PANEL); d.text((26, 68), "Médias", font=f16, fill=(220, 222, 228))
-    items = ["hook_aigle_chien.mp4", "sequences_compilation.mp4", "avatar_partie_0390.mp4", "avatar_partie_0391.mp4", "avatar_partie_0396.mp4",
-             "avatar_partie_0393.mp4", "avatar_partie_0395.mp4", "boom_impact.wav", "sous_titres_de.srt"]
+    d.rectangle((12, 58, 560, 590), fill=PANEL); d.text((26, 68), "Medien", font=f16, fill=(220, 222, 228))
+    items = ["hook_adler_hund.mp4", "sequenzen_zusammenschnitt.mp4", "sprecherin_teil_0390.mp4", "sprecherin_teil_0391.mp4", "sprecherin_teil_0396.mp4",
+             "sprecherin_teil_0393.mp4", "sprecherin_teil_0395.mp4", "boom_effekt.wav", "untertitel_de.srt"]
     for i, it in enumerate(items):
         y = 104 + i * 50; d.rectangle((26, y, 546, y + 42), fill=TRACK); d.text((40, y + 12), it, font=f14, fill=(200, 203, 210))
     # preview
@@ -47,11 +47,11 @@ def draw(t, n):
     tc = f"{int(t // 60):02d}:{int(t % 60):02d}:{int((t % 1) * 30):02d}"
     d.text((590, 560), tc, font=f22, fill=(240, 240, 240)); d.text((1240, 562), f"/ {int(TOTAL // 60):02d}:{int(TOTAL % 60):02d}", font=f16, fill=(160, 160, 160))
     # inspector
-    d.rectangle((1360, 58, W - 12, 590), fill=PANEL); d.text((1376, 68), "Réglages du clip", font=f16, fill=(220, 222, 228))
+    d.rectangle((1360, 58, W - 12, 590), fill=PANEL); d.text((1376, 68), "Clip-Einstellungen", font=f16, fill=(220, 222, 228))
     cur = next((s for s in SEGS if s[3] <= t < s[4]), SEGS[-1])
-    info = [("Source", "hook" if cur[0] == 1 else "compilation"), ("Entrée", f"{cur[1]:.2f} s"), ("Carte", f"Nummer {cur[5]}" if cur[5] else "-"),
-            ("Vitesse", "carte figée" if cur[5] else f"{(cur[2] - cur[1]) / (cur[4] - cur[3]):.2f}x"), ("Miroir", "horizontal"),
-            ("Couleur", "saturation 1.20, contraste 1.06"), ("Netteté", "0.8"), ("Avatar", "détouré, bas gauche"), ("Sous-titres", "Inter Black, jaune")]
+    info = [("Quelle", "Hook" if cur[0] == 1 else "Zusammenschnitt"), ("Eingang", f"{cur[1]:.2f} s"), ("Karte", f"Nummer {cur[5]}" if cur[5] else "-"),
+            ("Tempo", "Standbild" if cur[5] else f"{(cur[2] - cur[1]) / (cur[4] - cur[3]):.2f}x"), ("Spiegeln", "horizontal"),
+            ("Farbe", "Sättigung 1,20, Kontrast 1,06"), ("Schärfe", "0,8"), ("Sprecherin", "freigestellt, unten links"), ("Untertitel", "Inter Black, gelb")]
     for i, (k, v) in enumerate(info):
         y = 108 + i * 48; d.text((1376, y), k, font=f14, fill=(150, 154, 162)); d.text((1530, y), v, font=f14, fill=(225, 228, 235))
     # timeline
@@ -91,5 +91,5 @@ def draw(t, n):
         y += h
     x = px(t); d.line((x, TY0 - 4, x, H - 8), fill=(235, 60, 60), width=2); d.polygon([(x - 7, TY0 - 6), (x + 7, TY0 - 6), (x, TY0 + 4)], fill=(235, 60, 60))
     im.save(f"{OD}/montage_video25_{n}.png")
-for n, t in enumerate([2.0, 5.1, 30.0, 57.0, 85.0, 120.0], 1): draw(t, n)
+for n, t in enumerate([2.0, 5.1, 14.0, 30.0, 45.0, 57.0, 85.0, 100.0, 120.0], 1): draw(t, n)
 print("ok")
