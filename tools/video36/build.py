@@ -1,5 +1,5 @@
-"""Video 36: the voice is the user's full mp3; the avatar parts are laid on it in sync (part 2 starts 29.3 s into the
-mp3), with unsynced avatar footage where the avatar runs out. Sections are reordered so the elephant story plays right
+"""Video 36: the voice is the user's full mp3; the avatar parts are laid on it in sync (part 2 starts 29.0 s into the
+mp3, measured by matching the two sound tracks), with unsynced avatar footage where the avatar runs out. Sections are reordered so the elephant story plays right
 after the intro, but the spoken numbers keep their order (Number 8 first, then Number 7).
 Hook = first 3.03 s of the sequence video, its narration removed with Demucs. Usage: build.py workdir"""
 import sys, json, subprocess, numpy as np
@@ -10,11 +10,11 @@ A0, A1 = f"{U}/059d552f-VisionStory_-_AI_Video_Generator__AI_Character.mp4", f"{
 MP3, SEQ = f"{U}/62aac711-kikivoice-vc-file-2026-12-31-07-23-30-1196.mp3", f"{U}/de250641-1000096844.mp4"
 def ff(*a): subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", MP3], capture_output=True, text=True).stdout)
-# avatar on the mp3 timeline: part 1 0-29.0, last frame held to 29.3, part 2 from 29.3, then unsynced footage
+# avatar on the mp3 timeline: part 1 0-29.0, part 2 from 29.0 (the mp3 is exactly their sound), then unsynced footage
 v = "scale=720:1280,setsar=1,fps=25"
-tail = dur - (29.3 + 29.08) + 0.2
+tail = dur - (29.0 + 29.08) + 0.2
 ff("-i", A0, "-i", A1, "-filter_complex",
-   f"[0:v]{v},trim=0:29,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=0.3[a];[1:v]{v},setpts=PTS-STARTPTS[b];"
+   f"[0:v]{v},trim=0:29,setpts=PTS-STARTPTS[a];[1:v]{v},setpts=PTS-STARTPTS[b];"
    f"[0:v]{v},trim=5:{5 + tail:.2f},setpts=PTS-STARTPTS[c];[a][b][c]concat=n=3:v=1:a=0[v]",
    "-map", "[v]", "-c:v", "libx264", "-crf", "14", "-preset", "fast", f"{WD}/av_line.mp4")
 m = WhisperModel("small", compute_type="int8")
