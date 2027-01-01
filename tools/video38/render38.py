@@ -71,7 +71,7 @@ rd = subprocess.Popen(["ffmpeg", "-v", "error", *ins, "-i", WOMAN, "-i", ALPHA,
                       stdout=subprocess.PIPE)
 
 # ---------- captions ----------
-FIX = {}
+FIX = {"cheaters": "cheetahs"}
 words = []
 for s in json.load(open(f"{WD}/w.json")):
     for a, b, w in s["words"]:
